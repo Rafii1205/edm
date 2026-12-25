@@ -1,0 +1,242 @@
+[
+  {
+    "id": "edm-001",
+    "nsm": "111233350001",
+    "nama": "MI Al-Hidayah Slawi",
+    "jenjang": "MI",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 88.4,
+    "kecamatan": "Slawi"
+  },
+  {
+    "id": "edm-002",
+    "nsm": "121233350001",
+    "nama": "MTs Negeri 1 Tegal",
+    "jenjang": "MTs",
+    "jenisSekolah": "Negeri",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 94.2,
+    "kecamatan": "Slawi"
+  },
+  {
+    "id": "edm-003",
+    "nsm": "131233350001",
+    "nama": "MA Negeri 1 Tegal",
+    "jenjang": "MA",
+    "jenisSekolah": "Negeri",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 96.1,
+    "kecamatan": "Slawi"
+  },
+  {
+    "id": "edm-004",
+    "nsm": "111233350002",
+    "nama": "MI Miftahul Huda Adiwerna",
+    "jenjang": "MI",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 84.7,
+    "kecamatan": "Adiwerna"
+  },
+  {
+    "id": "edm-005",
+    "nsm": "111233350003",
+    "nama": "MI Al-Ikhlas Adiwerna",
+    "jenjang": "MI",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 82.9,
+    "kecamatan": "Adiwerna"
+  },
+  {
+    "id": "edm-006",
+    "nsm": "121233350002",
+    "nama": "MTs Al-Ikhlas Adiwerna",
+    "jenjang": "MTs",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Belum selesai",
+    "nilaiSkpm": 79.8,
+    "kecamatan": "Adiwerna"
+  },
+  {
+    "id": "edm-007",
+    "nsm": "111233350004",
+    "nama": "MI Nurul Ulum Lebaksiu",
+    "jenjang": "MI",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 82.5,
+    "kecamatan": "Lebaksiu"
+  },
+  {
+    "id": "edm-008",
+    "nsm": "121233350003",
+    "nama": "MTs Darul Ulum Lebaksiu",
+    "jenjang": "MTs",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Belum selesai",
+    "nilaiSkpm": 78.4,
+    "kecamatan": "Lebaksiu"
+  },
+  {
+    "id": "edm-009",
+    "nsm": "131233350002",
+    "nama": "MA Nurul Huda Lebaksiu",
+    "jenjang": "MA",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Belum mengisi",
+    "nilaiSkpm": null,
+    "kecamatan": "Lebaksiu"
+  },
+  {
+    "id": "edm-010",
+    "nsm": "111233350005",
+    "nama": "MI Negeri 1 Tegal",
+    "jenjang": "MI",
+    "jenisSekolah": "Negeri",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 91.3,
+    "kecamatan": "Pangkah"
+  },
+  {
+    "id": "edm-011",
+    "nsm": "111233350006",
+    "nama": "MI Al-Ma'arif Pangkah",
+    "jenjang": "MI",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 80.2,
+    "kecamatan": "Pangkah"
+  },
+  {
+    "id": "edm-012",
+    "nsm": "121233350004",
+    "nama": "MTs Negeri 2 Tegal",
+    "jenjang": "MTs",
+    "jenisSekolah": "Negeri",
+    "statusEdm": "Belum selesai",
+    "nilaiSkpm": 83.7,
+    "kecamatan": "Pangkah"
+  },
+  {
+    "id": "edm-013",
+    "nsm": "111233350007",
+    "nama": "MI Al-Ma'arif Kedungbanteng",
+    "jenjang": "MI",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 81.6,
+    "kecamatan": "Kedungbanteng"
+  },
+  {
+    "id": "edm-014",
+    "nsm": "111233350008",
+    "nama": "MI Miftahul Ulum Kedungbanteng",
+    "jenjang": "MI",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Belum selesai",
+    "nilaiSkpm": 73.5,
+    "kecamatan": "Kedungbanteng"
+  },
+  {
+    "id": "edm-015",
+    "nsm": "121233350005",
+    "nama": "MTs Miftahul Ulum Kedungbanteng",
+    "jenjang": "MTs",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Belum selesai",
+    "nilaiSkpm": 74.2,
+    "kecamatan": "Kedungbanteng"
+  },
+  {
+    "id": "edm-016",
+    "nsm": "111233350009",
+    "nama": "MI Negeri 2 Tegal",
+    "jenjang": "MI",
+    "jenisSekolah": "Negeri",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 89.7,
+    "kecamatan": "Kramat"
+  },
+  {
+    "id": "edm-017",
+    "nsm": "121233350006",
+    "nama": "MTs Al-Hikmah Kramat",
+    "jenjang": "MTs",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Belum selesai",
+    "nilaiSkpm": 73.8,
+    "kecamatan": "Kramat"
+  },
+  {
+    "id": "edm-018",
+    "nsm": "131233350003",
+    "nama": "MA Al-Hikmah Kramat",
+    "jenjang": "MA",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Belum mengisi",
+    "nilaiSkpm": null,
+    "kecamatan": "Kramat"
+  },
+  {
+    "id": "edm-019",
+    "nsm": "111233350010",
+    "nama": "MI Al-Fattah Suradadi",
+    "jenjang": "MI",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 80.9,
+    "kecamatan": "Suradadi"
+  },
+  {
+    "id": "edm-020",
+    "nsm": "111233350011",
+    "nama": "MI Al-Istiqomah Suradadi",
+    "jenjang": "MI",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Belum mengisi",
+    "nilaiSkpm": null,
+    "kecamatan": "Suradadi"
+  },
+  {
+    "id": "edm-021",
+    "nsm": "121233350007",
+    "nama": "MTs Al-Fattah Suradadi",
+    "jenjang": "MTs",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Belum mengisi",
+    "nilaiSkpm": null,
+    "kecamatan": "Suradadi"
+  },
+  {
+    "id": "edm-022",
+    "nsm": "111233350012",
+    "nama": "MI Al-Istiqomah Talang",
+    "jenjang": "MI",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Selesai",
+    "nilaiSkpm": 83.2,
+    "kecamatan": "Talang"
+  },
+  {
+    "id": "edm-023",
+    "nsm": "121233350008",
+    "nama": "MTs Al-Istiqomah Talang",
+    "jenjang": "MTs",
+    "jenisSekolah": "Swasta",
+    "statusEdm": "Belum selesai",
+    "nilaiSkpm": 76.6,
+    "kecamatan": "Talang"
+  },
+  {
+    "id": "edm-024",
+    "nsm": "131233350004",
+    "nama": "MA Negeri 2 Tegal",
+    "jenjang": "MA",
+    "jenisSekolah": "Negeri",
+    "statusEdm": "Belum mengisi",
+    "nilaiSkpm": null,
+    "kecamatan": "Talang"
+  }
+]
