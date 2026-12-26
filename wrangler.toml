@@ -25,4 +25,4 @@ EDM_DEMO_SYNCED_AT = "2026-12-23T17:31:00+07:00"
 # Lalu salin nilai "id" dari perintan itu ke sini.
 [[kv_namespaces]]
 binding = "EDM_SNAPSHOT"
-id = "00000000000000000000000000000000"
+id = "b1b8fc4df4074a498efc437740dc0c8d"
