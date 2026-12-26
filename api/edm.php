@@ -248,12 +248,12 @@ try {
                         $checkedAt
                     );
                 } else {
-                    // Belum pernah sukses: tampilkan data contoh agar dashboard tetap bisa dibuka.
-                    $response = edm_demo_payload(
-                        $demoSyncedAt,
-                        true,
-                        true,
-                        'Google Sheets belum dapat dibaca: ' . $errorMessage . ' Menampilkan data contoh.'
+                    // sheet_url sudah diisi tapi data belum berhasil dimuat:
+                    // jangan memakai data contoh; kembalikan error agar
+                    // frontend tahu bahwa data belum berhasil dimuat.
+                    edm_respond(
+                        ['error' => 'Gagal mengambil data dari Google Sheets: ' . $errorMessage],
+                        500
                     );
                 }
             }

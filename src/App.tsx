@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Info, LoaderCircle, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { AnnouncementTicker } from './components/AnnouncementTicker'
-// import { ChartsSection } from './components/ChartsSection'
 import { DataTable } from './components/DataTable'
 import { HeaderHero } from './components/HeaderHero'
 import { LogoMark } from './components/LogoMark'
@@ -16,7 +15,7 @@ import {
   DEFAULT_FILTERS,
   filterMadrasah,
   formatAngka,
-  // hitungRingkasan,
+  hitungRingkasan,
 } from './utils/edm'
 
 function LoadingScreen() {
@@ -41,6 +40,27 @@ function LoadingScreen() {
         <p className="mt-2.5 flex items-center gap-2 text-sm text-emerald-50/75">
           <LoaderCircle size={16} className="animate-spin text-lime-300" aria-hidden="true" />
           Mengambil data terbaru dari server.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** Tampilan saat data belum berhasil dimuat (misalnya Google Sheets gagal dibaca). */
+function TampilanGagalMemuat({ pesan }: { pesan: string }) {
+  return (
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[linear-gradient(135deg,#064e3b_0%,#043b2c_50%,#022c22_100%)] px-6 text-center text-white">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="hero-pattern absolute inset-0" />
+      </div>
+
+      <div className="relative flex max-w-xl flex-col items-center gap-3">
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+          Data belum berhasil dimuat
+        </h1>
+        <p className="text-sm text-emerald-50/75">{pesan}</p>
+        <p className="text-sm text-emerald-50/75">
+          Pastikan URL Google Sheets benar di api/config.php dan akses spreadsheet sudah dibagikan (Share → Viewer).
         </p>
       </div>
     </div>
@@ -114,7 +134,7 @@ function PemberitahuanData({ meta }: { meta: EdmMeta }) {
 }
 
 export default function App() {
-  const { data, meta, isRefreshing, refresh } = useEdmData()
+  const { data, meta, isLoading, isRefreshing, refresh, error } = useEdmData()
 
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS)
   const [toast, setToast] = useState<ToastItem | null>(null)
@@ -168,11 +188,14 @@ export default function App() {
     window.print()
   }, [])
 
-  // const ringkasan = useMemo(() => hitungRingkasan(data), [data])
+  const ringkasan = useMemo(() => hitungRingkasan(data), [data])
   const dataTersaring = useMemo(() => filterMadrasah(data, filters), [data, filters])
   const ringkasanFilter = useMemo(() => buatRingkasanFilterCetak(filters), [filters])
 
-  if (!meta) return <LoadingScreen />
+  if (!meta) {
+    if (isLoading) return <LoadingScreen />
+    return <TampilanGagalMemuat pesan={error ?? 'Gagal memuat data terbaru.'} />
+  }
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900">
@@ -208,15 +231,9 @@ export default function App() {
             onSelectStatus={handleSelectStatus}
           />
 
-          {/* <ChartsSection
-            ringkasan={ringkasan}
-            dataJenjang={ringkasanJenjang}
-            dataKelompok={ringkasanKelompok}
-          /> */}
-
           <DataTable
             data={dataTersaring}
-            // total={ringkasan.total}
+            total={ringkasan.total}
             meta={meta}
             filters={filters}
             onFilterChange={handleFilterChange}
@@ -229,7 +246,7 @@ export default function App() {
       <footer className="border-t border-slate-200/80 bg-white print:hidden">
         <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-4 py-6 text-xs leading-relaxed text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>
-            © 2026 Seksi Pendidikan Madrasah (Penma) — Kantor Kementerian Agama Kabupaten Tegal
+            © 2026 Seksi Pendidikan Madrasah (Penma) — Kantor Kementerian Agama Kabupaten Pemalang
           </p>
           <p className="flex items-center gap-1.5">
             <ShieldCheck size={14} className="shrink-0 text-emerald-600" aria-hidden="true" />

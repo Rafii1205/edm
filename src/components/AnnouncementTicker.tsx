@@ -6,14 +6,14 @@ const PESAN_GOOGLE_SHEETS = [
   `Pembaruan data EDM TA 2026 diambil otomatis dari Google Sheets setiap ${AUTO_REFRESH_SECONDS} detik.`,
   'Mari lengkapi pengisian EDM sebelum batas waktu — pastikan seluruh instrumen terisi.',
   'Gunakan tombol "Muat ulang data" untuk mengambil perubahan terbaru saat itu juga.',
-  'Perubahan status di spreadsheet langsung tercermin pada ringkasan, grafik, dan tabel.',
+  'Perubahan status di spreadsheet langsung tercermin pada ringkasan dan tabel.',
 ]
 
 const PESAN_DEMO = [
   'Dashboard sementara menampilkan data contoh EDM TA 2026. Hubungkan Google Sheets melalui api/config.php untuk data live.',
   'Mari lengkapi pengisian EDM sebelum batas waktu — pastikan seluruh instrumen terisi.',
   `Data diperiksa otomatis setiap ${AUTO_REFRESH_SECONDS} detik; gunakan tombol "Muat ulang data" untuk memeriksa sekarang.`,
-  'Ringkasan, grafik, dan tabel dihitung otomatis dari data terbaru yang tersedia.',
+  'Ringkasan dan tabel dihitung otomatis dari data terbaru yang tersedia.',
 ]
 
 interface AnnouncementTickerProps {

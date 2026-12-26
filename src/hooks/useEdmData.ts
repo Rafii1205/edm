@@ -15,7 +15,7 @@ export interface RefreshResult {
   ok: boolean
   tone: ToastTone
   message: string
-  meta: EdmMeta
+  meta: EdmMeta | null
 }
 
 function buatMetaContoh(pesan: string | null, stale: boolean): EdmMeta {
@@ -28,13 +28,6 @@ function buatMetaContoh(pesan: string | null, stale: boolean): EdmMeta {
     rowCount: DATA_CONTOH.length,
     skippedCount: 0,
     message: pesan,
-  }
-}
-
-function buatResponsFallback(pesan: string): EdmResponse {
-  return {
-    meta: buatMetaContoh(pesan, true),
-    data: DATA_CONTOH,
   }
 }
 
@@ -71,6 +64,7 @@ export function useEdmData() {
   const [meta, setMeta] = useState<EdmMeta | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const dataRef = useRef<Madrasah[]>([])
   const metaRef = useRef<EdmMeta | null>(null)
@@ -82,6 +76,7 @@ export function useEdmData() {
     metaRef.current = response.meta
     setData(response.data)
     setMeta(response.meta)
+    setError(null)
   }, [])
 
   const lakukanPermintaan = useCallback(
@@ -125,7 +120,7 @@ export function useEdmData() {
             tone: 'error',
             message:
               metaBaru.message ??
-              'Google Sheets belum dapat dibaca. Menampilkan data contoh.',
+              'Data tidak dapat diperbarui. Menampilkan data terakhir yang berhasil.',
             meta: metaBaru,
           }
         } else {
@@ -165,14 +160,10 @@ export function useEdmData() {
           return { ok: false, tone: 'error', message: pesan, meta: metaGagal }
         }
 
-        const fallback = buatResponsFallback(`${pesan} Menampilkan data contoh bawaan.`)
-        terapkanRespons(fallback)
-        return {
-          ok: false,
-          tone: 'error',
-          message: pesan,
-          meta: fallback.meta,
-        }
+        // Data belum berhasil dimuat (misalnya sheet_url sudah diisi
+        // tapi Google Sheets gagal dibaca): jangan memakai data contoh.
+        setError(pesan)
+        return { ok: false, tone: 'error', message: pesan, meta: null }
       } finally {
         window.clearTimeout(timer)
       }
@@ -261,5 +252,6 @@ export function useEdmData() {
     isLoading,
     isRefreshing,
     refresh,
+    error,
   }
 }

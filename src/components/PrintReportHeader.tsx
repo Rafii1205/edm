@@ -45,7 +45,7 @@ export function PrintReportHeader({
             Kementerian Agama Republik Indonesia
           </p>
           <p className="mt-0.5 text-[15pt] font-extrabold uppercase leading-tight tracking-[0.01em] text-slate-900">
-            Kantor Kementerian Agama Kabupaten Tegal
+            Kantor Kementerian Agama Kabupaten Pemalang
           </p>
           <p className="mt-0.5 text-[10pt] font-bold uppercase leading-tight tracking-[0.05em] text-emerald-800">
             Seksi Pendidikan Madrasah (Penma)

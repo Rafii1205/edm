@@ -4,11 +4,8 @@ import type {
   FilterState,
   JenisSekolah,
   Jenjang,
-  JenjangDatum,
-  KelompokDatum,
   Madrasah,
   RingkasanEdm,
-  StatusDatum,
   StatusEdm,
 } from '../types/madrasah'
 
@@ -25,13 +22,6 @@ export const DEFAULT_FILTERS: FilterState = {
 export const JENJANG_ORDER: Jenjang[] = ['MI', 'MTs', 'MA']
 export const STATUS_ORDER: StatusEdm[] = ['Selesai', 'Belum selesai', 'Belum mengisi']
 export const JENIS_SEKOLAH_ORDER: JenisSekolah[] = ['Negeri', 'Swasta']
-
-/** Warna grafik yang selaras dengan palet status. */
-export const STATUS_CHART_COLORS: Record<StatusEdm, string> = {
-  Selesai: '#10b981',
-  'Belum selesai': '#f59e0b',
-  'Belum mengisi': '#ef4444',
-}
 
 /** Kelas Tailwind statis untuk badge status di tabel. */
 export const STATUS_BADGE_STYLES: Record<StatusEdm, { pill: string; dot: string }> = {
@@ -139,71 +129,6 @@ export function buatRingkasanFilterCetak(filters: FilterState): string {
   if (filters.jenisSekolah !== 'Semua') bagian.push(`Negeri / Swasta: ${filters.jenisSekolah}`)
 
   return bagian.length > 0 ? bagian.join(' · ') : 'Semua data (tanpa filter)'
-}
-
-export function buatRingkasanStatus(data: readonly Madrasah[]): StatusDatum {
-  const ringkasan = hitungRingkasan(data)
-  return {
-    selesai: ringkasan.selesai,
-    belumSelesai: ringkasan.belumSelesai,
-    belumMengisi: ringkasan.belumMengisi,
-    total: ringkasan.total,
-    persentaseSelesai: ringkasan.persentaseSelesai,
-  }
-}
-
-/** Rekap jumlah & status per jenjang, selalu menyertakan MI, MTs, dan MA. */
-export function buatRingkasanJenjang(data: readonly Madrasah[]): JenjangDatum[] {
-  const kelompok = new Map<Jenjang, Madrasah[]>(JENJANG_ORDER.map((jenjang) => [jenjang, []]))
-
-  for (const madrasah of data) {
-    kelompok.get(madrasah.jenjang)?.push(madrasah)
-  }
-
-  return JENJANG_ORDER.map((jenjang) => ({
-    jenjang,
-    ...buatRingkasanStatus(kelompok.get(jenjang) ?? []),
-  }))
-}
-
-export interface RingkasanKelompok {
-  dimensi: 'kecamatan' | 'jenisSekolah'
-  items: KelompokDatum[]
-}
-
-/**
- * Rekap per kecamatan bila data memilikinya; jika tidak, fallback ke Negeri/Swasta.
- * Urutan: capaian selesai terendah lebih dulu agar wilayah yang perlu perhatian tampil di atas.
- */
-export function buatRingkasanKelompok(data: readonly Madrasah[]): RingkasanKelompok {
-  const punyaKecamatan = data.some((madrasah) => Boolean(madrasah.kecamatan?.trim()))
-  const dimensi: RingkasanKelompok['dimensi'] = punyaKecamatan ? 'kecamatan' : 'jenisSekolah'
-  const kelompok = new Map<string, Madrasah[]>()
-
-  for (const madrasah of data) {
-    const label =
-      dimensi === 'kecamatan'
-        ? madrasah.kecamatan?.trim() || 'Lainnya'
-        : madrasah.jenisSekolah
-
-    const isi = kelompok.get(label)
-    if (isi) isi.push(madrasah)
-    else kelompok.set(label, [madrasah])
-  }
-
-  const items: KelompokDatum[] = Array.from(kelompok.entries()).map(([label, isi]) => ({
-    label,
-    ...buatRingkasanStatus(isi),
-  }))
-
-  items.sort(
-    (a, b) =>
-      a.persentaseSelesai - b.persentaseSelesai ||
-      b.total - a.total ||
-      a.label.localeCompare(b.label, 'id-ID'),
-  )
-
-  return { dimensi, items }
 }
 
 export function formatTanggalWaktu(iso: string): { tanggal: string; waktu: string; lengkap: string } {

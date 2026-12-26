@@ -2,7 +2,7 @@
 
 Dashboard web untuk memantau progres pengisian **Evaluasi Diri Madrasah (EDM) Tahun Anggaran 2026** di lingkungan Kantor Kementerian Agama Kabupaten Tegal, Seksi Pendidikan Madrasah (Penma).
 
-Data dibaca dari **Google Sheets** oleh backend PHP, di-cache sebagai snapshot di server, lalu ditampilkan sebagai KPI, grafik, tabel yang dapat difilter, dan laporan cetak/PDF. `api/config.php` sudah diarahkan ke spreadsheet EDM Seksi Penma; **data contoh** (24 madrasah) yang tertanam di aplikasi hanya dipakai bila `sheet_url` dikosongkan atau spreadsheet gagal dibaca dan belum ada snapshot.
+Data dibaca dari **Google Sheets** oleh backend PHP, di-cache sebagai snapshot di server, lalu ditampilkan sebagai KPI, tabel yang dapat difilter, dan laporan cetak/PDF. `api/config.php` sudah diarahkan ke spreadsheet EDM Seksi Penma; **data contoh** (24 madrasah) yang tertanam di aplikasi hanya dipakai bila `sheet_url` dikosongkan atau spreadsheet gagal dibaca dan belum ada snapshot.
 
 ---
 
@@ -10,7 +10,6 @@ Data dibaca dari **Google Sheets** oleh backend PHP, di-cache sebagai snapshot d
 
 - **Hero & KPI** — persentase selesai se-kabupaten, jumlah madrasah selesai/total, serta 4 kartu KPI yang bisa diklik untuk memfilter tabel (Total, Selesai, Belum selesai, Belum mengisi).
 - **Papan pengumuman berjalan** — informasi sumber & pembaruan data, pengingat pengisian EDM; berhenti otomatis saat pengguna memilih *reduced motion*.
-- **Grafik** — komposisi status EDM (donut), status per jenjang (MI/MTs/MA), dan progres per kecamatan (otomatis memakai Negeri vs Swasta bila kolom kecamatan kosong).
 - **Tabel & filter** — pencarian nama madrasah/NSM, filter Status EDM, Jenjang, dan Negeri/Swasta yang saling dikombinasikan (AND), ringkasan filter aktif, dan tombol reset.
 - **Cetak PDF** — tombol **Cetak PDF** memanggil dialog cetak browser (`window.print()`) dengan tata letak **A4 landscape**: kop laporan, ringkasan filter, KPI, serta tabel dengan header berulang di setiap halaman.
 - **Sinkronisasi otomatis** — dashboard memeriksa data terbaru setiap 60 detik dan saat tab kembali aktif; tombol **Muat ulang data** memaksa pengambilan ulang dari Google Sheets.
@@ -25,7 +24,7 @@ Data dibaca dari **Google Sheets** oleh backend PHP, di-cache sebagai snapshot d
 
 | Bagian | Teknologi |
 | --- | --- |
-| Frontend | React 19, Vite 8, TypeScript, Tailwind CSS v4, lucide-react, Recharts |
+| Frontend | React 19, Vite 8, TypeScript, Tailwind CSS v4, lucide-react |
 | Backend | PHP 8.1+ (ekstensi cURL, ZipArchive, SimpleXML, JSON), tanpa database (cache berupa file JSON) |
 | Font | Plus Jakarta Sans (Google Fonts) |
 
@@ -42,7 +41,7 @@ edm/
 │  └─ storage/             # Snapshot runtime (snapshot.json, sync.lock) — jangan di-commit
 ├─ public/favicon.svg
 ├─ src/
-│  ├─ components/          # HeaderHero, SummaryCards, ChartsSection, DataTable, dll.
+│  ├─ components/          # HeaderHero, SummaryCards, DataTable, dll.
 │  ├─ data/madrasah.json   # Data contoh (24 madrasah)
 │  ├─ hooks/useEdmData.ts  # Polling 60 detik, refresh paksa, fallback
 │  ├─ utils/edm.ts         # Filter, agregasi, format, validasi respons
@@ -117,7 +116,7 @@ VITE_API_URL=https://data.example.go.id/edm/api/edm.php npm run build
 | Negeri / Swasta | Ya | `Jenis Sekolah`, `Negeri / Swasta`, `Status Sekolah`, `Jenis`, `Status` | `Negeri` atau `Swasta` (singkatan `N`/`S` dikenali). |
 | Status EDM | Ya | `Status EDM`, `Status`, `Status Pengisian` | Lihat daftar nilai di bawah. |
 | Nilai SKPM | Tidak | `Nilai SKPM`, `SKPM`, `Nilai`, `Skor SKPM` | Angka (koma atau titik desimal, boleh `%`). Kosong/`-` ditampilkan sebagai `—`. |
-| Kecamatan | Tidak | `Kecamatan`, `Nama Kecamatan`, `Wilayah` | Bila kosong semua, grafik wilayah memakai Negeri vs Swasta. |
+| Kecamatan | Tidak | `Kecamatan`, `Nama Kecamatan`, `Wilayah` | Bila kosong semua, tidak ada data wilayah. |
 
 - Nilai **Status EDM** yang dikenali:
   - `Selesai`: Selesai, Sudah, Sudah selesai, Sudah mengisi, Lengkap, Terisi, Done, Complete, Completed.
@@ -172,8 +171,8 @@ Setelah diisi, dashboard otomatis beralih ke data live (badge dan banner data co
 - Server menyimpan snapshot sukses terakhir di `api/storage/snapshot.json` selama `cache_ttl` detik.
 - `GET /api/edm.php?refresh=1` (dipakai tombol **Muat ulang data**) memaksa pengambilan ulang dari Google Sheets.
 - Bila pengambilan gagal namun snapshot pernah ada: snapshot terakhir tetap ditampilkan dengan `meta.stale = true` dan pesan kesalahan.
-- Bila belum pernah ada snapshot sukses: data contoh ditampilkan dengan peringatan.
-- Bila frontend sama sekali tidak dapat menghubungi API (misalnya server mati), frontend memakai salinan data contoh bawaan agar halaman tetap terbuka.
+- Bila belum pernah ada snapshot sukses: API mengembalikan error 500 (`{"error": "..."}`) dan dashboard menampilkan pesan bahwa data belum berhasil dimuat (bukan data contoh).
+- Bila frontend sama sekali tidak dapat menghubungi API (misalnya server mati), dashboard juga menampilkan pesan bahwa data belum berhasil dimuat.
 
 ### Bentuk respons API
 
@@ -204,7 +203,7 @@ Setelah diisi, dashboard otomatis beralih ke data live (badge dan banner data co
 }
 ```
 
-Hanya metode `GET`/`HEAD` yang dilayani (selain itu `405`).
+Hanya metode `GET`/`HEAD` yang dilayani (selain itu `405`). Bila `sheet_url` diisi tetapi pengambilan gagal dan belum ada snapshot, endpoint mengembalikan status 500 dengan `{"error": "..."}`.
 
 ---
 
@@ -212,7 +211,7 @@ Hanya metode `GET`/`HEAD` yang dilayani (selain itu `405`).
 
 - Tombol **Cetak PDF** membuka dialog cetak browser; pilih **Save as PDF** (atau printer) dengan ukuran kertas **A4 landscape** (ukuran sudah diatur lewat `@page`).
 - Yang tercetak: kop laporan (sumber data, waktu snapshot, jumlah ditampilkan, waktu cetak, ringkasan filter), 4 KPI, dan tabel sesuai filter yang sedang aktif.
-- Yang disembunyikan saat cetak: hero/navbar, ticker, grafik, toolbar filter, tombol, banner, dan footer.
+- Yang disembunyikan saat cetak: hero/navbar, ticker, toolbar filter, tombol, banner, dan footer.
 - Header tabel diulang di tiap halaman (`thead` sebagai `table-header-group`) dan baris tidak dipotong di tengah halaman.
 - Aktifkan opsi **Background graphics/Header & footer bawaan browser** sesuai kebutuhan; latar pastel status tetap tercetak bila *print background* aktif.
 

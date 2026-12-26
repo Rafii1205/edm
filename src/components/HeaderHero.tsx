@@ -49,10 +49,10 @@ export function HeaderHero({
             </div>
             <div className="min-w-0">
               <p className="text-[13px] font-semibold leading-snug tracking-[-0.01em] text-white sm:text-[15px]">
-                Kantor Kementerian Agama Kabupaten Tegal
+                Seksi Pendidikan Madrasah (Penma)
               </p>
               <p className="mt-0.5 text-[11px] font-medium leading-snug text-emerald-100/70 sm:text-xs">
-                Seksi Pendidikan Madrasah (Penma)
+                Kantor Kementerian Agama Kabupaten Pemalang
               </p>
             </div>
           </div>

@@ -57,19 +57,3 @@ export interface EdmResponse {
 }
 
 export type ToastTone = 'info' | 'success' | 'error'
-
-export interface StatusDatum {
-  selesai: number
-  belumSelesai: number
-  belumMengisi: number
-  total: number
-  persentaseSelesai: number
-}
-
-export interface JenjangDatum extends StatusDatum {
-  jenjang: Jenjang
-}
-
-export interface KelompokDatum extends StatusDatum {
-  label: string
-}

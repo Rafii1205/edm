@@ -181,7 +181,7 @@ function edm_fetch_url(
         CURLOPT_MAXREDIRS => 5,
         CURLOPT_CONNECTTIMEOUT => 6,
         CURLOPT_TIMEOUT => 15,
-        CURLOPT_USERAGENT => 'DashboardEDM/1.0 (Kemenag Kabupaten Tegal)',
+        CURLOPT_USERAGENT => 'DashboardEDM/1.0 (Kemenag Kabupaten Pemalang)',
         CURLOPT_HTTPHEADER => ['Accept: ' . $accept],
         CURLOPT_ENCODING => '',
         CURLOPT_SSL_VERIFYPEER => true,
