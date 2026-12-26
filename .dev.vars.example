@@ -1,0 +1,6 @@
+# Salin file ini menjadi .dev.vars untuk pengembangan lokal (wrangler dev).
+# File .dev.vars TIDAK di-commit ke git.
+EDM_SHEET_URL=https://docs.google.com/spreadsheets/d/1kqBkJ5HQSpKgwi49o85KI07pMwBtgHJ81x27C8Vib_o/edit?usp=sharing
+EDM_SHEET_GID=
+EDM_CACHE_TTL=55
+EDM_DEMO_SYNCED_AT=2026-12-23T17:31:00+07:00

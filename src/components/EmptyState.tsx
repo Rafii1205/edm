@@ -18,8 +18,8 @@ export function EmptyState({ total, adaFilter, onReset }: EmptyStateProps) {
         </span>
         <h3 className="mt-4 text-base font-bold text-slate-800">Belum ada data madrasah</h3>
         <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-500">
-          Data EDM belum tersedia di sumber data. Pastikan Google Sheets sudah diisi dan URL-nya
-          dikonfigurasi di <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">api/config.php</code>.
+          Data EDM belum tersedia di sumber data. Pastikan Google Sheets sudah diisi dan variabel
+          <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">EDM_SHEET_URL</code> dikonfigurasi.
         </p>
       </div>
     )

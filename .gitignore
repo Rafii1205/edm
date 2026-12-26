@@ -12,10 +12,11 @@ dist
 dist-ssr
 *.local
 
-# Runtime API (snapshot & lock file)
-api/storage/*
-!api/storage/.gitkeep
-!api/storage/.htaccess
+# Cloudflare Wrangler (state lokal & variabel lokal)
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 
 # Editor directories and files
 .vscode/*

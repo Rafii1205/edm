@@ -2,7 +2,7 @@
 
 Dashboard web untuk memantau progres pengisian **Evaluasi Diri Madrasah (EDM) Tahun Anggaran 2026** di lingkungan Kantor Kementerian Agama Kabupaten Tegal, Seksi Pendidikan Madrasah (Penma).
 
-Data dibaca dari **Google Sheets** oleh backend PHP, di-cache sebagai snapshot di server, lalu ditampilkan sebagai KPI, tabel yang dapat difilter, dan laporan cetak/PDF. `api/config.php` sudah diarahkan ke spreadsheet EDM Seksi Penma; **data contoh** (24 madrasah) yang tertanam di aplikasi hanya dipakai bila `sheet_url` dikosongkan atau spreadsheet gagal dibaca dan belum ada snapshot.
+Data dibaca dari **Google Sheets** oleh Cloudflare Worker, di-cache sebagai snapshot di Cloudflare KV, lalu ditampilkan sebagai KPI, tabel yang dapat difilter, dan laporan cetak/PDF. Worker yang sama juga menyajikan file statis hasil build (`dist/`), jadi frontend dan API berada di origin yang sama. **Data contoh** (24 madrasah) yang tertanam di aplikasi hanya dipakai bila `EDM_SHEET_URL` dikosongkan.
 
 ---
 
@@ -13,7 +13,7 @@ Data dibaca dari **Google Sheets** oleh backend PHP, di-cache sebagai snapshot d
 - **Tabel & filter** — pencarian nama madrasah/NSM, filter Status EDM, Jenjang, dan Negeri/Swasta yang saling dikombinasikan (AND), ringkasan filter aktif, dan tombol reset.
 - **Cetak PDF** — tombol **Cetak PDF** memanggil dialog cetak browser (`window.print()`) dengan tata letak **A4 landscape**: kop laporan, ringkasan filter, KPI, serta tabel dengan header berulang di setiap halaman.
 - **Sinkronisasi otomatis** — dashboard memeriksa data terbaru setiap 60 detik dan saat tab kembali aktif; tombol **Muat ulang data** memaksa pengambilan ulang dari Google Sheets.
-- **Tahan gangguan** — bila Google Sheets gagal diakses, server menampilkan snapshot valid terakhir (atau data contoh bila belum pernah berhasil) dengan penanda data tidak terkini.
+- **Tahan gangguan** — bila Google Sheets gagal diakses, Worker menampilkan snapshot valid terakhir dari KV dengan penanda data tidak terkini.
 - **Responsif** — nyaman dipakai di ponsel, tablet, dan desktop.
 
 > Catatan: situs ini hanya untuk membaca/menampilkan dan mencetak data. Tidak ada fitur ubah data maupun login sungguhan (tombol **Masuk Akun** baru berupa placeholder).
@@ -25,7 +25,8 @@ Data dibaca dari **Google Sheets** oleh backend PHP, di-cache sebagai snapshot d
 | Bagian | Teknologi |
 | --- | --- |
 | Frontend | React 19, Vite 8, TypeScript, Tailwind CSS v4, lucide-react |
-| Backend | PHP 8.1+ (ekstensi cURL, ZipArchive, SimpleXML, JSON), tanpa database (cache berupa file JSON) |
+| Backend | Cloudflare Workers (TypeScript) + Workers Static Assets + KV untuk snapshot |
+| Spreadsheet | Google Sheets (ekspor XLSX via fflate, cadangan CSV/gviz) |
 | Font | Plus Jakarta Sans (Google Fonts) |
 
 ---
@@ -34,11 +35,11 @@ Data dibaca dari **Google Sheets** oleh backend PHP, di-cache sebagai snapshot d
 
 ```
 edm/
-├─ api/
-│  ├─ edm.php              # Endpoint data: GET /api/edm.php (dan ?refresh=1)
-│  ├─ config.php           # URL Google Sheets, GID, TTL cache
-│  ├─ lib/sheets.php       # Fetch Google Sheets (XLSX/CSV), parsing & normalisasi baris
-│  └─ storage/             # Snapshot runtime (snapshot.json, sync.lock) — jangan di-commit
+├─ worker/
+│  ├─ index.ts             # Worker: endpoint GET /api/edm.php (+ KV snapshot) & static assets
+│  └─ sheets.ts            # Fetch Google Sheets (XLSX/CSV), parsing & normalisasi baris
+├─ wrangler.toml           # Konfigurasi Worker, assets, KV, dan variabel EDM_*
+├─ .dev.vars.example       # Contoh variabel lokal untuk `wrangler dev` (salin ke .dev.vars)
 ├─ public/favicon.svg
 ├─ src/
 │  ├─ components/          # HeaderHero, SummaryCards, DataTable, dll.
@@ -48,16 +49,15 @@ edm/
 │  ├─ App.tsx
 │  ├─ index.css            # Tailwind, animasi ticker, aturan @media print
 │  └─ types/madrasah.ts
-├─ router.php              # Router untuk PHP built-in server (dev & produksi)
-├─ vite.config.ts          # Proxy /api → http://127.0.0.1:8080 saat development
-└─ dist/                   # Hasil build produksi (npm run build)
+├─ vite.config.ts          # Proxy /api → http://127.0.0.1:8787 saat development
+└─ dist/                   # Hasil build produksi (npm run build), disajikan Worker sebagai assets
 ```
 
 ---
 
-## Menjalankan untuk Pengembangan (Mode Data Contoh)
+## Menjalankan untuk Pengembangan
 
-Prasyarat: **Node.js 20.19+** (atau 22.12+), **npm**, dan **PHP 8.1+** dengan ekstensi `curl`, `zip`, dan `xml`/`simplexml` aktif.
+Prasyarat: **Node.js 20.19+** (atau 22.12+), **npm**, dan akun Cloudflare (hanya untuk deploy; `wrangler dev` lokal tidak butuh login).
 
 ```bash
 npm install
@@ -66,34 +66,48 @@ npm install
 Buka dua terminal di folder proyek:
 
 ```bash
-# Terminal 1 — API PHP (port 8080)
+# Terminal 1 — Worker lokal via Wrangler (port 8787; KV & assets disimulasikan lokal)
 npm run dev:api
 
-# Terminal 2 — Vite dev server (port 5173, proxy /api ke 8080)
+# Terminal 2 — Vite dev server (port 5173, proxy /api ke 8787)
 npm run dev
 ```
 
 Lalu buka `http://localhost:5173`.
 
-## Build & Menjalankan Versi Produksi
+Cara lain (tanpa Vite): setelah `npm run build`, cukup jalankan `npm run dev:api` — Wrangler menyajikan `dist/` sekaligus API di `http://127.0.0.1:8787`. Variabel lokal `wrangler dev` dibaca dari file `.dev.vars` (salin dari `.dev.vars.example`; file itu tidak di-commit).
+
+## Build & Deploy ke Cloudflare Workers
+
+**Sekali saja — buat KV namespace untuk snapshot** (pengganti file `snapshot.json` versi PHP):
 
 ```bash
-npm run build     # type-check + build ke folder dist/
-npm start         # php -S 0.0.0.0:8080 -t dist router.php
+npx wrangler login
+npx wrangler kv namespace create EDM_SNAPSHOT
 ```
 
-Buka `http://localhost:8080`. Satu proses PHP ini melayani file statis hasil build sekaligus endpoint `/api/edm.php`.
+Salin nilai `id` yang dicetak perintah itu ke bagian `[[kv_namespaces]]` di `wrangler.toml` (menggantikan placeholder `0000...`).
+
+Lalu deploy (build frontend + deploy Worker & assets):
+
+```bash
+npm run deploy
+```
+
+Perintah itu menjalankan `npm run build` (`tsc -b && vite build` ke `dist/`) lalu `npx wrangler deploy`.
+
+Alternatif lewat **Workers Builds** (integrasi Git di dashboard Cloudflare): set Build command `npm run build` dan Deploy command `npx wrangler deploy`, lalu variabel `EDM_SHEET_URL` dst. diatur di dashboard (Workers & Pages → Settings → Variables) atau di `[vars]` pada `wrangler.toml`.
 
 Perintah lain:
 
 | Perintah | Kegunaan |
 | --- | --- |
 | `npm run lint` | Menjalankan oxlint |
-| `npm run preview` | Preview hasil build via Vite (port 4173, tetap butuh API di 8080) |
+| `npm run preview` | Preview hasil build via Vite (port 4173, proxy /api ke Worker lokal 8787 — jalankan `npm run dev:api` juga) |
 
 ### Konfigurasi URL API di Frontend
 
-Frontend memanggil `api/edm.php` secara relatif. Bila API berada di host/origin berbeda, isi environment variable `VITE_API_URL` saat build, misalnya:
+Frontend memanggil `api/edm.php` secara relatif terhadap origin yang sama, sehingga tidak perlu konfigurasi apa pun saat frontend dan Worker di-deploy bersama. Bila API berada di host/origin berbeda, isi environment variable `VITE_API_URL` saat build, misalnya:
 
 ```bash
 VITE_API_URL=https://data.example.go.id/edm/api/edm.php npm run build
@@ -135,44 +149,41 @@ Contoh isi sheet:
 | 121233350002 | MTs Al-Ikhlas Adiwerna | MTs | Swasta | Belum selesai | 75,2 | Adiwerna |
 | 131233350004 | MA Negeri 2 Tegal | MA | Negeri | Belum mengisi | | Kota Tegal |
 
-### 2. Bagikan spreadsheet agar bisa dibaca server
+### 2. Bagikan spreadsheet agar bisa dibaca Worker
 
 Pilih salah satu:
 
 1. **Bagikan link (disarankan)** — klik **Share/Bagikan** → **Siapa saja yang memiliki link** → **Viewer**, lalu salin URL spreadsheet.
 2. **Publish to web** — menu **File → Share → Publish to web** (format Web page/CSV), lalu salin URL `pubhtml` atau CSV yang dihasilkan.
 
-Server menerima URL berbentuk URL edit biasa (`.../spreadsheets/d/ID/edit#gid=0`), URL publish (`.../spreadsheets/d/e/.../pubhtml`), maupun URL CSV/gviz. URL dengan host selain `docs.google.com` ditolak.
+Worker menerima URL berbentuk URL edit biasa (`.../spreadsheets/d/ID/edit#gid=0`), URL publish (`.../spreadsheets/d/e/.../pubhtml`), maupun URL CSV/gviz. URL dengan host selain `docs.google.com` ditolak.
 
 ### 3. Isi konfigurasi
 
-Edit `api/config.php`:
+Ada tiga tempat yang nilainya sama (urutan menimpa: `.dev.vars`/dashboard > `[vars]` di `wrangler.toml`):
 
-```php
-$config = [
-    'sheet_url' => 'https://docs.google.com/spreadsheets/d/ID_SPREADSHEET_ANDA/edit#gid=0',
-    'sheet_gid' => '',       // opsional: GID tab tertentu
-    'cache_ttl' => 55,       // detik; frontend memeriksa tiap 60 detik
-    'demo_synced_at' => '2026-12-23T17:31:00+07:00',
-];
-```
+1. **`wrangler.toml`** — bagian `[vars]`:
+   ```toml
+   [vars]
+   EDM_SHEET_URL = "https://docs.google.com/spreadsheets/d/ID_SPREADSHEET_ANDA/edit#gid=0"
+   EDM_SHEET_GID = ""        # opsional: GID tab tertentu
+   EDM_CACHE_TTL = "55"      # detik; frontend memeriksa tiap 60 detik
+   EDM_DEMO_SYNCED_AT = "2026-12-23T17:31:00+07:00"
+   ```
+2. **Dashboard Cloudflare** — Workers & Pages → Worker ini → Settings → Variables (cocok untuk produksi/Workers Builds).
+3. **`.dev.vars`** — hanya untuk `wrangler dev` lokal (salin dari `.dev.vars.example`, jangan di-commit).
 
-Atau gunakan environment variable yang menimpa nilai di file:
+Setelah `EDM_SHEET_URL` diisi, dashboard otomatis beralih ke data live (badge dan banner data contoh hilang).
 
-- `EDM_SHEET_URL` — URL Google Sheets.
-- `EDM_SHEET_GID` — GID tab (opsional).
-
-Setelah diisi, dashboard otomatis beralih ke data live (badge dan banner data contoh hilang). Folder `api/storage/` harus dapat ditulis oleh proses PHP (tempat `snapshot.json` dan `sync.lock`).
-
-> Untuk URL spreadsheet biasa, server mengambil **ekspor XLSX** lebih dulu karena paling utuh (seluruh baris dan nilai sel terbaca, termasuk angka yang tersimpan sebagai teks). Bila gagal, server otomatis memakai **CSV/gviz** (`headers=1`). Bila spreadsheet memiliki beberapa tab dan `sheet_gid` diisi, server memakai CSV/gviz dengan GID tersebut agar tab yang dipilih tepat.
+> Untuk URL spreadsheet biasa, Worker mengambil **ekspor XLSX** lebih dulu karena paling utuh (seluruh baris dan nilai sel terbaca, termasuk angka yang tersimpan sebagai teks). Bila gagal, otomatis memakai **CSV/gviz** (`headers=1`). Bila spreadsheet memiliki beberapa tab dan `EDM_SHEET_GID` diisi, Worker memakai CSV/gviz dengan GID tersebut agar tab yang dipilih tepat.
 
 ### Perilaku cache & kegagalan
 
-- Server menyimpan snapshot sukses terakhir di `api/storage/snapshot.json` selama `cache_ttl` detik.
+- Worker menyimpan snapshot sukses terakhir di KV namespace `EDM_SNAPSHOT` (key `snapshot`) selama `EDM_CACHE_TTL` detik. Bila binding KV tidak terikat, Worker memakai Cache API sebagai cadangan.
 - `GET /api/edm.php?refresh=1` (dipakai tombol **Muat ulang data**) memaksa pengambilan ulang dari Google Sheets.
 - Bila pengambilan gagal namun snapshot pernah ada: snapshot terakhir tetap ditampilkan dengan `meta.stale = true` dan pesan kesalahan.
-- Bila belum pernah ada snapshot sukses: API mengembalikan error 500 (`{"error": "..."}`) dan dashboard menampilkan pesan bahwa data belum berhasil dimuat (bukan data contoh).
-- Bila frontend sama sekali tidak dapat menghubungi API (misalnya server mati), dashboard juga menampilkan pesan bahwa data belum berhasil dimuat.
+- Bila belum pernah ada snapshot sukses: Worker mengembalikan error 500 (`{"error": "..."}`) dan dashboard menampilkan pesan bahwa data belum berhasil dimuat (bukan data contoh).
+- Bila frontend sama sekali tidak dapat menghubungi Worker (misalnya server mati), dashboard juga menampilkan pesan bahwa data belum berhasil dimuat.
 
 ### Bentuk respons API
 
@@ -203,7 +214,7 @@ Setelah diisi, dashboard otomatis beralih ke data live (badge dan banner data co
 }
 ```
 
-Hanya metode `GET`/`HEAD` yang dilayani (selain itu `405`). Bila `sheet_url` diisi tetapi pengambilan gagal dan belum ada snapshot, endpoint mengembalikan status 500 dengan `{"error": "..."}`.
+Hanya metode `GET`/`HEAD` yang dilayani (selain itu `405`). Bila `EDM_SHEET_URL` diisi tetapi pengambilan gagal dan belum ada snapshot, endpoint mengembalikan status 500 dengan `{"error": "..."}`.
 
 ---
 
@@ -217,30 +228,20 @@ Hanya metode `GET`/`HEAD` yang dilayani (selain itu `405`). Bila `sheet_url` dii
 
 ---
 
-## Deployment di Server (Apache/Nginx)
+## Deployment di Cloudflare Workers (ringkasan)
 
-1. Jalankan `npm run build`.
-2. Salin hasil `dist/` ke document root situs (mis. `public_html/edm/`), lalu salin `api/` dan `router.php` (router hanya diperlukan untuk PHP built-in server) ke lokasi yang sesuai.
-3. Arahkan `/api/edm.php` ke `api/edm.php`. Contoh aturan Apache (`mod_rewrite`) di dalam folder proyek:
+1. `npx wrangler login` lalu `npx wrangler kv namespace create EDM_SNAPSHOT`; salin `id`-nya ke `wrangler.toml`.
+2. Atur `EDM_SHEET_URL` (dan opsional `EDM_SHEET_GID`) di `[vars]` `wrangler.toml` atau dashboard.
+3. `npm run deploy` — build `dist/` lalu deploy Worker + static assets.
+4. Alternatif: hubungkan repo di Workers Builds dengan Build command `npm run build` dan Deploy command `npx wrangler deploy`.
 
-   ```apache
-   RewriteEngine On
-   RewriteRule ^api/edm\.php$ api/edm.php [L]
-   RewriteCond %{REQUEST_URI} ^/api/
-   RewriteRule ^api/ - [R=404,L]
-   RewriteCond %{REQUEST_FILENAME} !-f
-   RewriteRule ^ index.html [L]
-   ```
-
-   Untuk Nginx, gunakan `try_files` ke `index.html` untuk rute non-API dan `location = /api/edm.php { fastcgi_pass ...; }`.
-4. Pastikan folder `api/storage/` dapat ditulis user web server dan **tidak dapat diakses langsung** dari browser. File `.htaccess` sudah disertakan di `api/storage/` dan `api/lib/` untuk Apache; pada Nginx tambahkan aturan `deny all` untuk kedua folder tersebut.
-5. `public/` dan `src/` tidak perlu disajikan ke publik; `api/edm.php` hanya membutuhkan `api/lib/sheets.php`, `api/config.php`, `src/data/madrasah.json` (fallback data contoh), dan `api/storage/`.
+Satu Worker menyajikan semuanya: file statis dari `./dist` (binding `ASSETS`, fallback SPA ke `index.html`) dan API di `/api/*` (`run_worker_first`), jadi tidak ada CORS dan tidak ada server PHP yang harus menyala terus.
 
 ---
 
 ## Catatan Keamanan & Batasan
 
-- Tidak ada kredensial atau API key yang disimpan; akses data hanya mengandalkan spreadsheet yang dibagikan *viewer* atau dipublikasikan.
+- Tidak ada kredensial atau API key yang disimpan; akses data hanya mengandalkan spreadsheet yang dibagikan *viewer* atau dipublikasikan. Variabel `EDM_*` bukan secret (URL spreadsheet yang dibagikan bersifat publik) — jangan simpan kredensial di `.dev.vars` yang ter-commit.
 - URL Google Sheets dibatasi ke host `docs.google.com`; permintaan hanya `GET` dan data diambil dari ekspor XLSX resmi Google (cadangan: CSV/gviz).
 - Aplikasi bersifat baca-saja; tombol **Masuk Akun** menampilkan notifikasi bahwa fitur tersebut belum tersedia.
 - Jangan menaruh data sensitif di spreadsheet yang dipublikasikan ke web.

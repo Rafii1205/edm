@@ -1,0 +1,28 @@
+# Konfigurasi Cloudflare Worker + Static Assets untuk Dashboard EDM.
+# Dokumentasi: https://developers.cloudflare.com/workers/wrangler/configuration/
+name = "edm"
+main = "worker/index.ts"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+# Jalur /api/* selalu ditangani Worker, bukan static assets.
+run_worker_first = ["/api/*"]
+
+# Nilai via environment variable Worker (sama fungsinya dengan api/config.php versi PHP).
+[vars]
+EDM_SHEET_URL = "https://docs.google.com/spreadsheets/d/1kqBkJ5HQSpKgwi49o85KI07pMwBtgHJ81x27C8Vib_o/edit?usp=sharing"
+EDM_SHEET_GID = ""
+# Lama cache snapshot di KV (detik). Frontend memeriksa data terbaru setiap 60 detik.
+EDM_CACHE_TTL = "55"
+# Waktu snapshot data contoh (dipakai saat EDM_SHEET_URL masih kosong).
+EDM_DEMO_SYNCED_AT = "2026-12-23T17:31:00+07:00"
+
+# Snapshot sukses terakhir disimpan di KV (pengganti api/storage/snapshot.json).
+# Buat namespace dengan: npx wrangler kv namespace create EDM_SNAPSHOT
+# Lalu salin nilai "id" dari perintan itu ke sini.
+[[kv_namespaces]]
+binding = "EDM_SNAPSHOT"
+id = "00000000000000000000000000000000"

@@ -60,7 +60,7 @@ function TampilanGagalMemuat({ pesan }: { pesan: string }) {
         </h1>
         <p className="text-sm text-emerald-50/75">{pesan}</p>
         <p className="text-sm text-emerald-50/75">
-          Pastikan URL Google Sheets benar di api/config.php dan akses spreadsheet sudah dibagikan (Share → Viewer).
+          Pastikan URL Google Sheets (EDM_SHEET_URL di wrangler.toml) benar dan akses spreadsheet sudah dibagikan (Share → Viewer).
         </p>
       </div>
     </div>
@@ -95,7 +95,7 @@ function PemberitahuanData({ meta }: { meta: EdmMeta }) {
   } else if (meta.source === 'demo') {
     tone = 'info'
     judul = 'Mode data contoh aktif'
-    isi = `Dashboard menampilkan ${formatAngka(meta.rowCount)} data madrasah contoh. Tempel URL Google Sheets di api/config.php untuk beralih ke data live.`
+    isi = `Dashboard menampilkan ${formatAngka(meta.rowCount)} data madrasah contoh. Atur EDM_SHEET_URL di wrangler.toml untuk beralih ke data live.`
   } else if (meta.skippedCount > 0) {
     tone = 'warning'
     judul = 'Sebagian baris Google Sheets dilewati'

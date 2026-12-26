@@ -128,7 +128,7 @@ export function useEdmData() {
             ok: true,
             tone: 'info',
             message:
-              'Mode data contoh aktif. Atur URL Google Sheets di api/config.php untuk menampilkan data live.',
+              'Mode data contoh aktif. Atur EDM_SHEET_URL di wrangler.toml untuk menampilkan data live.',
             meta: metaBaru,
           }
         }

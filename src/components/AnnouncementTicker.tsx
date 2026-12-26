@@ -10,7 +10,7 @@ const PESAN_GOOGLE_SHEETS = [
 ]
 
 const PESAN_DEMO = [
-  'Dashboard sementara menampilkan data contoh EDM TA 2026. Hubungkan Google Sheets melalui api/config.php untuk data live.',
+  'Dashboard sementara menampilkan data contoh EDM TA 2026. Hubungkan Google Sheets melalui EDM_SHEET_URL di wrangler.toml untuk data live.',
   'Mari lengkapi pengisian EDM sebelum batas waktu — pastikan seluruh instrumen terisi.',
   `Data diperiksa otomatis setiap ${AUTO_REFRESH_SECONDS} detik; gunakan tombol "Muat ulang data" untuk memeriksa sekarang.`,
   'Ringkasan dan tabel dihitung otomatis dari data terbaru yang tersedia.',
