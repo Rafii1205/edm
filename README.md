@@ -10,7 +10,7 @@ Data dibaca dari **Google Sheets** oleh Cloudflare Worker, di-cache sebagai snap
 
 - **Hero & KPI** — persentase selesai se-kabupaten, jumlah madrasah selesai/total, serta 4 kartu KPI yang bisa diklik untuk memfilter tabel (Total, Selesai, Belum selesai, Belum mengisi).
 - **Papan pengumuman berjalan** — informasi sumber & pembaruan data, pengingat pengisian EDM; berhenti otomatis saat pengguna memilih *reduced motion*.
-- **Tabel & filter** — pencarian nama madrasah/NSM, filter Status EDM, Jenjang, dan Negeri/Swasta yang saling dikombinasikan (AND), ringkasan filter aktif, dan tombol reset.
+- **Tabel & filter** — pencarian nama madrasah/NSM, filter Status EDM, Jenjang, dan Negeri/Swasta yang saling dikombinasikan (AND), ringkasan filter aktif, tombol reset, dan pagination 10 data per halaman.
 - **Cetak PDF** — tombol **Cetak PDF** memanggil dialog cetak browser (`window.print()`) dengan tata letak **A4 landscape**: kop laporan, ringkasan filter, KPI, serta tabel dengan header berulang di setiap halaman.
 - **Sinkronisasi otomatis** — dashboard memeriksa data terbaru setiap 60 detik dan saat tab kembali aktif; tombol **Muat ulang data** memaksa pengambilan ulang dari Google Sheets.
 - **Tahan gangguan** — bila Google Sheets gagal diakses, Worker menampilkan snapshot valid terakhir dari KV dengan penanda data tidak terkini.

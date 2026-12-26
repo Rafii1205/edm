@@ -1,4 +1,5 @@
-import { Clock3, Printer, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Clock3, Printer, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import type { EdmMeta, FilterState, Madrasah } from '../types/madrasah'
 import {
   AUTO_REFRESH_SECONDS,
@@ -24,6 +25,30 @@ interface DataTableProps {
   onPrint: () => void
 }
 
+/** Jumlah baris yang ditampilkan pada satu halaman tabel. */
+const PAGE_SIZE = 10
+
+type PageItem = number | 'ellipsis'
+
+/** Daftar nomor halaman untuk navigasi: selalu tampilkan awal, akhir, dan halaman aktif di sekitarnya. */
+function pageItems(totalPages: number, currentPage: number): PageItem[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1)
+  }
+
+  const pages = new Set<number>([1, totalPages, currentPage - 1, currentPage, currentPage + 1])
+  const sorted = [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b)
+
+  const items: PageItem[] = []
+  let prev = 0
+  for (const p of sorted) {
+    if (prev > 0 && p - prev > 1) items.push('ellipsis')
+    items.push(p)
+    prev = p
+  }
+  return items
+}
+
 const TH_BASE =
   'whitespace-nowrap px-4 py-3 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 print:px-2 print:py-1 print:text-[8pt]'
 const TD_BASE = 'px-4 py-3.5 align-middle print:px-2 print:py-1'
@@ -40,8 +65,32 @@ export function DataTable({
   const filterAktif = adaFilterAktif(filters)
   const ringkasanFilter = buatRingkasanFilterCetak(filters)
 
+  const [currentPage, setCurrentPage] = useState(1)
+  const articleRef = useRef<HTMLElement | null>(null)
+
+  const totalPages = Math.max(1, Math.ceil(data.length / PAGE_SIZE))
+  // Halaman efektif selalu dalam rentang yang valid, misalnya bila hasil filter menyusut.
+  const page = Math.min(currentPage, totalPages)
+  const startIndex = (page - 1) * PAGE_SIZE
+  const endIndex = Math.min(startIndex + PAGE_SIZE, data.length)
+
+  // Kembali ke halaman pertama setiap kali filter berubah.
+  const filterKey = `${filters.pencarian}|${filters.status}|${filters.jenjang}|${filters.jenisSekolah}`
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
+  if (prevFilterKey !== filterKey) {
+    setPrevFilterKey(filterKey)
+    setCurrentPage(1)
+  }
+
+  const handlePageChange = (nextPage: number) => {
+    const clamped = Math.min(Math.max(1, nextPage), totalPages)
+    setCurrentPage(clamped)
+    articleRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
     <article
+      ref={articleRef}
       id="daftar-edm"
       aria-labelledby="daftar-edm-title"
       className="scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 print:rounded-none print:border-0 print:p-0 print:shadow-none"
@@ -153,10 +202,12 @@ export function DataTable({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {data.map((madrasah, index) => (
+                {data.map((madrasah, index) => {
+                  const terlihatDiHalaman = index >= startIndex && index < endIndex
+                  return (
                   <tr
                     key={madrasah.id}
-                    className="bg-white transition-colors even:bg-slate-50/50 hover:bg-emerald-50/50 print:bg-white print:even:bg-white"
+                    className={`bg-white transition-colors even:bg-slate-50/50 hover:bg-emerald-50/50 print:bg-white print:even:bg-white ${terlihatDiHalaman ? '' : 'hidden print:table-row'}`}
                   >
                     <td
                       className={`${TD_BASE} text-center text-[13px] font-medium tabular-nums text-slate-400`}
@@ -194,7 +245,8 @@ export function DataTable({
                       </span>
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -202,13 +254,70 @@ export function DataTable({
           <div className="mt-4 flex flex-col gap-1.5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between print:hidden">
             <p>
               Menampilkan{' '}
-              <strong className="font-semibold text-slate-600">{formatAngka(data.length)}</strong>{' '}
+              <strong className="font-semibold text-slate-600">
+                {formatAngka(startIndex + 1)}–{formatAngka(endIndex)}
+              </strong>{' '}
               dari{' '}
-              <strong className="font-semibold text-slate-600">{formatAngka(total)}</strong>{' '}
-              madrasah.
+              <strong className="font-semibold text-slate-600">{formatAngka(data.length)}</strong>{' '}
+              madrasah · Halaman{' '}
+              <strong className="font-semibold text-slate-600">{formatAngka(page)}</strong> dari{' '}
+              <strong className="font-semibold text-slate-600">{formatAngka(totalPages)}</strong>
             </p>
             <p>Pembaruan otomatis setiap {AUTO_REFRESH_SECONDS} detik.</p>
           </div>
+
+          {totalPages > 1 && (
+            <nav
+              aria-label="Navigasi halaman tabel"
+              className="mt-4 flex flex-wrap items-center justify-center gap-1.5 print:hidden"
+            >
+              <button
+                type="button"
+                onClick={() => handlePageChange(page - 1)}
+                disabled={page <= 1}
+                aria-label="Halaman sebelumnya"
+                className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:text-slate-700"
+              >
+                <ChevronLeft size={16} strokeWidth={2.4} aria-hidden="true" />
+                <span className="hidden sm:inline">Sebelumnya</span>
+              </button>
+
+              {pageItems(totalPages, page).map((item, index) =>
+                item === 'ellipsis' ? (
+                  <span key={`ellipsis-${index}`} aria-hidden="true" className="px-1 text-slate-400">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => handlePageChange(item)}
+                    disabled={item === page}
+                    aria-label={`Halaman ${item}`}
+                    aria-current={item === page ? 'page' : undefined}
+                    className={`inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2 text-sm font-semibold tabular-nums shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                      item === page
+                        ? 'cursor-default border-emerald-700 bg-emerald-700 text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-800'
+                    }`}
+                  >
+                    {formatAngka(item)}
+                  </button>
+                ),
+              )}
+
+              <button
+                type="button"
+                onClick={() => handlePageChange(page + 1)}
+                disabled={page >= totalPages}
+                aria-label="Halaman berikutnya"
+                className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:text-slate-700"
+              >
+                <span className="hidden sm:inline">Berikutnya</span>
+                <ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
+              </button>
+            </nav>
+          )}
         </>
       )}
     </article>
